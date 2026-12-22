@@ -1,8 +1,8 @@
-/* KMBA CLUB 2026 V1222 — FAQ engine (static, no backend) */
+/* KMBA CLUB 2026 V1222c — FAQ engine (static, no backend) */
 (function (global) {
   'use strict';
 
-  const APP_VERSION = 'V1222';
+  const APP_VERSION = 'V1222c';
 
   function campaignApi() {
     return global.KMBA_CAMPAIGN;
@@ -1762,7 +1762,48 @@
     }
   }
 
+  function stripExpiredCycleLines(formatted) {
+    const leakLine = /規則尚未確認|內部備註|已轉接|已受理|德尼露|藍寶堅尼\s*8號|9\s*月新品|九月新品|12\s*月\s*15|12\/15|雙倍加碼|2[,，]?000\s*元|第\s*1\s*[～~\-至到]\s*20|500\s*元商品卡|200\s*元商品卡|100\s*元商品卡|商品卡級距|\d+\s*張抽獎券|100\s*[／\/]\s*200\s*[／\/]\s*300|100\s*分[^\n]{0,12}1\s*張|200\s*分[^\n]{0,12}2\s*張|300\s*分[^\n]{0,12}3\s*張/;
+    const conclusion = leakLine.test(String(formatted.conclusion || '')) ? '' : (formatted.conclusion || '');
+    return {
+      conclusion: conclusion,
+      details: (formatted.details || []).filter(function (line) { return !leakLine.test(String(line || '')); }),
+      reminder: leakLine.test(String(formatted.reminder || '')) ? '' : (formatted.reminder || ''),
+      nextStep: leakLine.test(String(formatted.nextStep || '')) ? '' : (formatted.nextStep || ''),
+      suggestions: formatted.suggestions || [],
+      showFeedback: formatted.showFeedback,
+      images: formatted.images || [],
+    };
+  }
+
+  function expiredCycleLeakKind(formatted) {
+    const blob = [formatted && formatted.conclusion]
+      .concat((formatted && formatted.details) || [])
+      .concat((formatted && formatted.reminder) || [])
+      .concat((formatted && formatted.nextStep) || [])
+      .join('\n');
+    if (/規則尚未確認|內部備註|已轉接|已受理/.test(blob)) return 'human';
+    if (/德尼露|藍寶堅尼\s*8號|9\s*月新品|九月新品/.test(blob)) return 'overview';
+    if (/12\s*月\s*15|12\/15|雙倍加碼|2[,，]?000\s*元/.test(blob)) return 'draw';
+    if (/第\s*1\s*[～~\-至到]\s*20|500\s*元商品卡|200\s*元商品卡|100\s*元商品卡|商品卡級距/.test(blob)) return 'pending';
+    if (/\d+\s*張抽獎券|100\s*[／\/]\s*200\s*[／\/]\s*300|100\s*分[^\n]{0,12}1\s*張|200\s*分[^\n]{0,12}2\s*張|300\s*分[^\n]{0,12}3\s*張/.test(blob)) return 'ticketCount';
+    return null;
+  }
+
   function packResult(formatted, intent, tracking) {
+    if (campaignApi() && campaignApi().getCurrentCycle && campaignApi().getCurrentCycle() && intent !== 'cycle') {
+      const leakKind = expiredCycleLeakKind(formatted);
+      if (leakKind) {
+        const cleaned = stripExpiredCycleLines(formatted);
+        if (cleaned.conclusion && !expiredCycleLeakKind(cleaned)) {
+          return packResult(cleaned, 'cycle', tracking);
+        }
+        return packResult(cycleAnswer(leakKind), 'cycle', {
+          faqId: 'cycle_' + leakKind,
+          category: 'cycle',
+        });
+      }
+    }
     const noFeedbackIntents = ['clarify', 'welcome', 'greeting', 'fallback', 'guardrail', 'photoValidate', 'feedback'];
     const alreadyGuidesHuman = /區域的業務窗口/.test(String(formatted.conclusion || ''));
     const reply = buildReplyText(formatted, intent !== 'feedback' && intent !== 'welcome' && intent !== 'greeting' && !alreadyGuidesHuman);
@@ -1865,7 +1906,7 @@
     if (!api || !api.getCurrentCycle()) return null;
     const kind = api.classifyCycleQuestion(query);
     if (!kind) return null;
-    return packResult(cycleAnswer(kind), 'matched', {
+    return packResult(cycleAnswer(kind), 'cycle', {
       faqId: 'cycle_' + kind,
       category: 'cycle',
     });
@@ -1947,8 +1988,8 @@
         conclusion: '歡迎使用 KMBA CLUB 活動小助手 👋',
         details: [
           '你可以直接用平常說話的方式提問，例如：',
-          '「禮券怎麼拿？」「100分有幾張抽獎券？」',
-          '「客人推薦照片怎麼拍？」「拜訪任務每月最多幾間？」',
+          '「商品卡怎麼領？」「抽獎券怎麼拿？」',
+          '「我的積分怎麼查？」「下次什麼時候抽獎？」',
           '',
           '問題不需要輸入完整名稱，我會協助你找到答案。',
           '若問題較模糊，我會再詢問你想了解的項目。',
@@ -1981,13 +2022,15 @@
         }
       }
       if (campaignApi().isHumanAssistQuestion && campaignApi().isHumanAssistQuestion(query)) {
-        return packResult(humanAssistAnswer(), 'matched', {
+        return packResult(humanAssistAnswer(), 'cycle', {
           faqId: 'need_human',
           category: 'human',
         });
       }
+      const cycleHit = answerCurrentCycleQuestion(query);
+      if (cycleHit) return cycleHit;
       if (campaignApi().isStoreLookupQuestion(query) && campaignApi().getCurrentCycle()) {
-        return packResult(cycleAnswer('points'), 'matched', {
+        return packResult(cycleAnswer('points'), 'cycle', {
           faqId: 'cycle_points',
           category: 'cycle',
         });
@@ -1998,26 +2041,24 @@
           category: 'human',
         });
       }
-      const cycleHit = answerCurrentCycleQuestion(query);
-      if (cycleHit) return cycleHit;
       const askedMonth = campaignApi().detectExplicitMonth(query);
       if (askedMonth) {
         if (campaignApi().getCurrentCycle() && campaignApi().isCycleMonth(askedMonth)) {
           const cycleKind = /抽獎券|券/.test(query) ? 'tickets' : (/抽獎|開獎/.test(query) ? 'draw' : 'points');
-          return packResult(cycleAnswer(cycleKind), 'matched', {
+          return packResult(cycleAnswer(cycleKind), 'cycle', {
             faqId: 'cycle_' + cycleKind,
             category: 'cycle',
           });
         }
         if (campaignApi().getCurrentCycle() && askedMonth === 1) {
           const januaryKind = /抽獎|開獎|中旬/.test(query) ? 'draw' : 'january';
-          return packResult(cycleAnswer(januaryKind), 'matched', {
+          return packResult(cycleAnswer(januaryKind), 'cycle', {
             faqId: 'cycle_' + januaryKind,
             category: 'cycle',
           });
         }
         if (campaignApi().getCurrentCycle() && askedMonth === 9 && !/歷史|历史/.test(query)) {
-          return packResult(cycleAnswer('overview'), 'matched', {
+          return packResult(cycleAnswer('overview'), 'cycle', {
             faqId: 'cycle_overview',
             category: 'cycle',
           });
@@ -2030,14 +2071,9 @@
           category: 'campaign',
         });
       } else if (/最新活動|目前活動|本月活動|當月活動/.test(query) && campaignApi().getCurrentCycle()) {
-        return packResult(cycleAnswer('overview'), 'matched', {
+        return packResult(cycleAnswer('overview'), 'cycle', {
           faqId: 'cycle_overview',
           category: 'cycle',
-        });
-      } else if (campaignApi().getCurrentCycle()) {
-        return packResult(humanAssistAnswer(), 'fallback', {
-          faqId: 'need_human',
-          category: 'human',
         });
       } else if (/最新活動|目前活動|本月活動|當月活動/.test(query) && campaignApi().getCurrentPeriod()) {
         const period = campaignApi().getCurrentPeriod();
@@ -2204,7 +2240,7 @@
       return packResult(formatAnswer({
         conclusion: '歡迎使用 KMBA CLUB 活動小助手 👋',
         details: cycleModel
-          ? ['請點選下方快捷按鈕查看 11–12 月積分進度、下次抽獎時間，或聯繫人工協助。']
+          ? ['請點選快捷按鈕查看商品卡、抽獎券、積分、下次抽獎或人工協助。']
           : [
               '你可以直接用平常說話的方式提問。',
               '若問題較模糊，我會再詢問你想了解的項目。',

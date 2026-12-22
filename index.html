@@ -11,6 +11,7 @@
   <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent" />
   <meta name="theme-color" content="#0066CC" />
   <meta name="format-detection" content="telephone=no" />
+  <link rel="icon" href="favicon.ico" />
   <title>KMBA菁英計畫 2026 — 活動小助手</title>
   <style>
     :root {
@@ -95,9 +96,19 @@
       color: #fff;
       font-size: 12px;
       line-height: 1.45;
-      padding: 8px 12px;
+      padding: 4px 12px;
     }
     .preview-banner.show { display: block; }
+    .history-block {
+      padding: 6px 12px 6px;
+      background: var(--soft);
+    }
+    .history-label {
+      padding: 0 0 6px;
+      font-size: 11px;
+      font-weight: 700;
+      color: var(--blue-dark);
+    }
     .history-link {
       display: flex;
       align-items: center;
@@ -127,7 +138,7 @@
       overflow-y: auto;
       -webkit-overflow-scrolling: touch;
       overscroll-behavior: contain;
-      padding: 14px 12px;
+      padding: 8px 12px;
       background: var(--soft);
       display: flex;
       flex-direction: column;
@@ -192,20 +203,20 @@
     .suggestion-label {
       font-size: 12px;
       color: var(--muted);
-      margin-top: 12px;
-      margin-bottom: 6px;
+      margin-top: 8px;
+      margin-bottom: 4px;
       font-weight: 600;
     }
     .suggestion-list {
       display: grid;
       grid-template-columns: repeat(2, minmax(0, 1fr));
-      gap: 8px;
+      gap: 6px;
       margin-top: 4px;
       max-width: 100%;
     }
     .suggestion-button {
-      min-height: 44px;
-      padding: 10px 12px;
+      min-height: 38px;
+      padding: 8px 10px;
       border-radius: 10px;
       white-space: normal;
       overflow-wrap: anywhere;
@@ -369,6 +380,8 @@
       border-top: 2px solid #D7E3F4;
       box-shadow: 0 -4px 16px rgba(0, 76, 153, 0.08);
       padding-bottom: var(--safe-bottom);
+      max-height: 38vh;
+      overflow-y: auto;
     }
     .bottom-panel.chips-hidden .chips,
     .bottom-panel.chips-hidden .chips-label {
@@ -384,8 +397,8 @@
     .chips {
       padding: 4px 12px 0;
       background: var(--soft);
-      display: flex;
-      flex-direction: column;
+      display: grid;
+      grid-template-columns: 1fr 1fr;
       gap: 6px;
       flex-shrink: 0;
     }
@@ -393,14 +406,14 @@
       border: 1.5px solid #C5D9F2;
       background: #fff;
       color: var(--blue-dark);
-      padding: 8px 10px;
+      padding: 6px 8px;
       border-radius: 10px;
       font-size: 12px;
       font-weight: 700;
       cursor: pointer;
       text-align: left;
       width: 100%;
-      min-height: 36px;
+      min-height: 34px;
       -webkit-tap-highlight-color: transparent;
       touch-action: manipulation;
       font-family: inherit;
@@ -474,8 +487,8 @@
       }
       .app {
         width: min(480px, 100%);
-        height: min(760px, 92dvh);
-        max-height: 92dvh;
+        height: min(860px, 96dvh);
+        max-height: 96dvh;
         border-radius: 20px;
         box-shadow: 0 20px 60px rgba(0,0,0,.3);
       }
@@ -538,7 +551,7 @@
           <p id="pageSubtitle">KT&G 大韓菸草 · KMBA菁英計畫 2026</p>
         </div>
       </div>
-      <span class="badge" id="versionBadge">繁體中文｜V1222</span>
+      <span class="badge" id="versionBadge">繁體中文｜V1222c</span>
     </header>
     <div class="preview-banner" id="previewBanner">預覽模式：此頁僅供內部確認。</div>
 
@@ -556,8 +569,11 @@
 
     <div class="bottom-panel" id="bottomPanel">
       <div class="chips-label">快捷提問</div>
-      <div style="padding:0 2px 11px" id="historyAnnouncements"></div>
       <div class="chips" id="chips"></div>
+      <div class="history-block" id="historyBlock">
+        <div class="history-label">歷史公告</div>
+        <div id="historyAnnouncements"></div>
+      </div>
       <form class="input-area" id="form">
         <input id="input" type="text" enterkeyhint="send" placeholder="輸入問題…" autocomplete="off" maxlength="500" />
         <button type="submit" id="send">送出</button>
@@ -574,8 +590,8 @@
     <div class="debug-panel-body" id="debugBody"></div>
   </div>
 
-  <script src="campaign-config.js?v=V1222b"></script>
-  <script src="kb-engine.js?v=V1222b"></script>
+  <script src="campaign-config.js?v=V1222c"></script>
+  <script src="kb-engine.js?v=V1222c"></script>
   <script>
     const messagesEl = document.getElementById('messages');
     const typingEl = document.getElementById('typing');
@@ -584,7 +600,7 @@
     const sendBtn = document.getElementById('send');
     const LOGO_SRC = 'kmba-logo.png';
     const KMBA_LOG_ENDPOINT = 'https://script.google.com/macros/s/AKfycbzjTNHPh1mtr7gANezaRj4WC5gTUu-Dm8KzXRtj0ObrlhmxTo_LN_bEnWVUSvwa1ND0GQ/exec';
-    const KMBA_APP_VERSION = 'V1222';
+    const KMBA_APP_VERSION = 'V1222c';
     const KMBA_SESSION_KEY = 'kmbaSessionId';
     const KMBA_PREVIEW = (function () {
       try {
@@ -1180,6 +1196,8 @@
         if (chipsFallback) chipsFallback.innerHTML = '';
         var historyFallback = document.getElementById('historyAnnouncements');
         if (historyFallback) historyFallback.innerHTML = '';
+        var historyBlockFallback = document.getElementById('historyBlock');
+        if (historyBlockFallback) historyBlockFallback.style.display = 'none';
         return;
       }
       var welcome = document.getElementById('welcomeMsg');
@@ -1193,8 +1211,9 @@
           : 'KT&G 大韓菸草 · KMBA菁英計畫 2026';
       }
       var badge = document.getElementById('versionBadge');
-      if (badge) badge.textContent = (KMBA_PREVIEW ? '繁體中文｜預覽｜V1222｜' : '繁體中文｜V1222｜') + model.versionLabel;
+      if (badge) badge.textContent = (KMBA_PREVIEW ? '繁體中文｜預覽｜V1222c｜' : '繁體中文｜V1222c｜') + model.versionLabel;
       var historyHost = document.getElementById('historyAnnouncements');
+      var historyBlock = document.getElementById('historyBlock');
       if (historyHost) {
         historyHost.innerHTML = '';
         (model.historicalAnnouncements || []).forEach(function (item) {
@@ -1205,6 +1224,9 @@
           historyHost.appendChild(link);
         });
       }
+      if (historyBlock) {
+        historyBlock.style.display = (model.historicalAnnouncements || []).length ? '' : 'none';
+      }
       var chips = document.getElementById('chips');
       if (chips) {
         chips.innerHTML = '';
@@ -1213,7 +1235,7 @@
           btn.type = 'button';
           btn.className = 'chip';
           btn.setAttribute('data-q', item.question);
-          btn.innerHTML = item.label + '<span class="chip-sub">' + item.sub + '</span>';
+          btn.innerHTML = item.label;
           chips.appendChild(btn);
         });
       }
@@ -1241,7 +1263,7 @@
 
     if (typeof KB === 'undefined' || !KB.answer) {
       addMsg('問答引擎載入失敗，請按 Ctrl+Shift+R 強制重新整理頁面。', 'system');
-    } else if (KB.APP_VERSION !== 'V1222') {
+    } else if (KB.APP_VERSION !== 'V1222c') {
       console.warn('[KMBA] 引擎版本異常:', KB.APP_VERSION);
     }
   </script>

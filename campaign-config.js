@@ -1,4 +1,4 @@
-/* KMBA CLUB 2026 V1222 — 活動設定唯一來源 */
+/* KMBA CLUB 2026 V1222c — 活動設定唯一來源 */
 (function (global) {
   'use strict';
 
@@ -9,9 +9,12 @@
     needHuman: '如需協助，請聯繫您所屬區域的業務窗口。',
     historyNotFound: '目前查不到該月份已核准的活動資訊。如需協助，請聯繫您所屬區域的業務窗口。',
     pendingDetail: '如需協助，請聯繫您所屬區域的業務窗口。',
-    storeLookupUnavailable: '11–12 月活動積分將統一彙整。如需查詢店家積分，請聯繫所屬區域的業務窗口。',
-    cyclePoints: '11–12 月活動積分將統一彙整。如需查詢店家積分，請聯繫所屬區域的業務窗口。',
-    cycleDraw: '預計於 2027 年 1 月中旬抽獎，確切日期以正式公告為準。',
+    storeLookupUnavailable: '如需查詢您的活動積分，請聯繫您所屬區域的業務窗口。',
+    cyclePoints: '如需查詢您的活動積分，請聯繫您所屬區域的業務窗口。',
+    cycleDraw: '11–12 月活動積分將統一彙整。下一次抽獎預計於 2027 年 1 月中旬舉行，確切日期以正式公告為準。',
+    giftPickup: '商品卡由您所屬區域的業務窗口發放。',
+    ticketHow: '抽獎券為虛擬券，依每月積分排名自動分配，不需另外領取。',
+    ticketCount: '如需確認您的抽獎券張數，請聯繫您所屬區域的業務窗口。',
   };
 
   /**
@@ -130,7 +133,7 @@
     displayFrom: '2026-11-01T00:00:00+08:00',
     displayTo: '2027-01-31T23:59:59+08:00',
     raffleExpectedLabel: '2027 年 1 月中旬',
-    officialCopy: '請點選下方快捷按鈕查看 11–12 月積分進度、下次抽獎時間，或聯繫人工協助。',
+    officialCopy: '請點選快捷按鈕查看商品卡、抽獎券、積分、下次抽獎或人工協助。',
     raffleResultStatus: 'unapproved',
     storeLookup: {
       approvalStatus: 'unapproved',
@@ -148,7 +151,10 @@
       announcementUrl: { approvalStatus: 'unapproved', value: null, label: '公告連結' },
     },
     shortcuts: [
-      { id: 'cycle-points', question: '11–12 月積分進度', label: '11–12 月積分進度', sub: '積分將統一彙整', kind: 'cycle' },
+      { id: 'cycle-gift', question: '商品卡怎麼領？', label: '商品卡怎麼領？', sub: '由所屬區域業務窗口發放', kind: 'cycle' },
+      { id: 'cycle-tickets', question: '抽獎券怎麼拿？', label: '抽獎券怎麼拿？', sub: '虛擬券，不需另外領取', kind: 'cycle' },
+      { id: 'cycle-ticket-count', question: '怎麼查我的抽獎券張數？', label: '怎麼查我的抽獎券張數？', sub: '請聯繫所屬區域業務窗口', kind: 'cycle' },
+      { id: 'cycle-points', question: '我的積分怎麼查？', label: '我的積分怎麼查？', sub: '請聯繫所屬區域業務窗口', kind: 'cycle' },
       { id: 'cycle-draw', question: '下次什麼時候抽獎？', label: '下次什麼時候抽獎？', sub: '預計 2027 年 1 月中旬', kind: 'cycle' },
       { id: 'cycle-human', question: '需要人工協助', label: '需要人工協助', sub: '請聯繫所屬區域業務窗口', kind: 'cycle' },
     ],
@@ -313,7 +319,7 @@
   }
 
   function isStoreLookupQuestion(query) {
-    return /如何確認店家積分|怎麼確認店家積分|店家積分怎麼查|如何查詢店家積分|怎麼查店家積分|如何確認積分|怎麼確認積分/.test(String(query || ''));
+    return /如何確認店家積分|怎麼確認店家積分|店家積分怎麼查|如何查詢店家積分|怎麼查店家積分|如何確認積分|怎麼確認積分|我的積分怎麼查|積分怎麼查|怎麼查.*積分|查詢.*積分/.test(String(query || ''));
   }
 
   function isHumanAssistQuestion(query) {
@@ -323,7 +329,7 @@
   function isStoreSpecificQuestion(query) {
     const text = String(query || '');
     if (isStoreLookupQuestion(text)) return false;
-    if (/怎麼算|如何計算|怎麼拿|如何拿|怎麼取得|如何取得/.test(text)) return false;
+    if (/怎麼算|如何計算|怎麼拿|如何拿|怎麼取得|如何取得|怎麼領|怎麼查|怎麼確認/.test(text)) return false;
     return /我的積分|我有幾分|我幾分|我有幾張|我有幾張券|我的抽獎券|我幾張券|我排第|我們店|我的店|店家積分|審核過了|審核結果|有沒有通過|獎勵發了|商品卡發了|何時發放給我|我中獎了嗎|我們有沒有中|抽獎資格|有沒有資格/.test(text);
   }
 
@@ -401,11 +407,32 @@
         suggestions: suggestions,
       };
     }
+    if (kind === 'gift') {
+      return {
+        conclusion: MESSAGES.giftPickup,
+        details: [],
+        suggestions: suggestions.filter(function (item) { return item !== '商品卡怎麼領？'; }),
+      };
+    }
+    if (kind === 'tickets') {
+      return {
+        conclusion: MESSAGES.ticketHow,
+        details: [],
+        suggestions: suggestions.filter(function (item) { return item !== '抽獎券怎麼拿？'; }),
+      };
+    }
+    if (kind === 'ticketCount') {
+      return {
+        conclusion: MESSAGES.ticketCount,
+        details: [],
+        suggestions: suggestions.filter(function (item) { return item !== '怎麼查我的抽獎券張數？'; }),
+      };
+    }
     if (kind === 'points' || kind === 'store') {
       return {
         conclusion: MESSAGES.cyclePoints,
         details: [],
-        suggestions: suggestions.filter(function (item) { return item !== '11–12 月積分進度'; }),
+        suggestions: suggestions.filter(function (item) { return item !== '我的積分怎麼查？'; }),
       };
     }
     if (kind === 'draw') {
@@ -415,7 +442,7 @@
         suggestions: suggestions.filter(function (item) { return item !== '下次什麼時候抽獎？'; }),
       };
     }
-    if (kind === 'human' || kind === 'tickets' || kind === 'pending') {
+    if (kind === 'human' || kind === 'pending') {
       return {
         conclusion: MESSAGES.needHuman,
         details: [],
@@ -428,6 +455,9 @@
   function classifyCycleQuestion(query) {
     const text = String(query || '');
     if (isHumanAssistQuestion(text)) return 'human';
+    if (/抽獎券張數|怎麼查.*抽獎券|查.*抽獎券張數|幾張抽獎券|我有幾張券|我的抽獎券|我幾張券|100\s*分.*張|200\s*分.*張|300\s*分.*張/.test(text)) return 'ticketCount';
+    if (/抽獎券怎麼拿|抽獎券如何|怎麼拿抽獎券|怎麼取得抽獎券|抽獎券怎麼取得|抽獎券規則|虛擬券|核券/.test(text)) return 'tickets';
+    if (/商品卡怎麼領|商品卡怎麼拿|怎麼領商品卡|怎麼拿商品卡|商品卡.*發放|商品卡.*領取|禮券怎麼/.test(text)) return 'gift';
     if (isStoreLookupQuestion(text)) return 'points';
     if (/(^|[^0-9])1\s*月|一月/.test(text) && /任務|新品|進行中|積分怎麼|有哪些活動/.test(text) && !/抽獎|開獎|中旬/.test(text)) {
       return 'january';
@@ -435,11 +465,10 @@
     if (/下次什麼時候抽獎|下一次什麼時候抽獎|什麼時候抽獎|何時抽獎|抽獎時間|開獎時間|下一期抽獎|最新抽獎|抽獎是哪天|哪天抽獎|1\s*月中旬|一月中旬/.test(text)) {
       return 'draw';
     }
-    if (/抽獎券怎麼|核券|怎麼取得抽獎券|抽獎券怎麼取得|幾張抽獎券|抽獎券規則/.test(text)) return 'tickets';
-    if (/獎項|獎品|名額|抽獎資格/.test(text)) return 'pending';
+    if (/獎項|獎品|名額|抽獎資格|商品卡級距|第\s*\d+|500\s*元|200\s*元商品卡|100\s*元商品卡/.test(text)) return 'pending';
     if (isCycleQuery(text) || /積分進度|積分怎麼算|積分如何|怎麼算積分|積分計算|我的積分/.test(text)) return 'points';
     if (/這個月有哪些任務|本月任務|這個月任務/.test(text)) return 'tasks';
-    if (/最新活動|目前活動|本月活動|當月活動|新品是什麼|9\s*月新品/.test(text)) return 'overview';
+    if (/最新活動|目前活動|本月活動|當月活動|新品是什麼|9\s*月新品|九月新品/.test(text)) return 'overview';
     return null;
   }
 
@@ -455,10 +484,8 @@
         themeTitle: cycle.theme,
         versionLabel: cycle.theme,
         welcomeLines: [
-          cycle.theme,
-          '',
-          '請點選下方快捷按鈕查看 11–12 月積分進度、下次抽獎時間，或聯繫人工協助。',
-          '歷史中獎結果請見「歷史公告｜10/15 中獎結果」。',
+          '請點選快捷按鈕查看商品卡、抽獎券、積分、下次抽獎或人工協助。',
+          '歷史中獎結果請見頁面下方「歷史公告」。',
         ],
         shortcuts: cycle.shortcuts.slice(),
         welcomeShortcuts: cycle.shortcuts.map(function (item) { return item.question; }),
