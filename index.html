@@ -574,8 +574,8 @@
     <div class="debug-panel-body" id="debugBody"></div>
   </div>
 
-  <script src="campaign-config.js?v=V1222"></script>
-  <script src="kb-engine.js?v=V1222"></script>
+  <script src="campaign-config.js?v=V1222b"></script>
+  <script src="kb-engine.js?v=V1222b"></script>
   <script>
     const messagesEl = document.getElementById('messages');
     const typingEl = document.getElementById('typing');
@@ -1201,7 +1201,7 @@
           var link = document.createElement('a');
           link.className = 'history-link';
           link.href = item.url;
-          link.innerHTML = '<span>' + item.label + '<small>不是最新活動</small></span><span style="font-size:12px">查看 ↗</span>';
+          link.innerHTML = '<span>' + item.label + '</span><span style="font-size:12px">查看 ↗</span>';
           historyHost.appendChild(link);
         });
       }
