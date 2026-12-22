@@ -88,6 +88,38 @@
       background: rgba(255,255,255,.14);
       font-size: 10px;
     }
+    .preview-banner {
+      display: none;
+      flex-shrink: 0;
+      background: #8A5A00;
+      color: #fff;
+      font-size: 12px;
+      line-height: 1.45;
+      padding: 8px 12px;
+    }
+    .preview-banner.show { display: block; }
+    .history-link {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 10px;
+      text-decoration: none;
+      border: 1px solid #C5D0DE;
+      border-radius: 12px;
+      padding: 12px 14px;
+      background: #F4F6FA;
+      color: #3D4A5C;
+      font-weight: 700;
+      font-size: 14px;
+      min-height: 46px;
+    }
+    .history-link small {
+      display: block;
+      font-size: 11px;
+      font-weight: 600;
+      color: #6B7280;
+      margin-top: 2px;
+    }
     .messages {
       flex: 1 1 auto;
       min-height: 0;
@@ -502,26 +534,19 @@
       <div class="header-top">
         <div class="logo"><img src="kmba-logo.png" alt="KMBA LOGO" /></div>
         <div class="header-text">
-          <h1>KMBA CLUB 活動小助手</h1>
-          <p>KT&G 大韓菸草 · KMBA菁英計畫 2026</p>
+          <h1 id="pageTitle">KMBA CLUB 活動小助手</h1>
+          <p id="pageSubtitle">KT&G 大韓菸草 · KMBA菁英計畫 2026</p>
         </div>
       </div>
-      <span class="badge">繁體中文｜版本 V0903</span>
+      <span class="badge" id="versionBadge">繁體中文｜V1222</span>
     </header>
+    <div class="preview-banner" id="previewBanner">預覽模式：此頁僅供內部確認。</div>
 
     <div class="messages" id="messages">
       <div class="msg-row bot">
         <img class="msg-avatar" src="kmba-logo.png" alt="KMBA" />
         <div class="msg bot">
-        <div id="welcomeMsg">歡迎使用 KMBA CLUB 活動小助手 👋
-
-你可以直接提問，或點下方快捷按鈕：
-
-「我的積分怎麼算？」
-「商品卡怎麼拿？」
-「抽獎券怎麼拿？」
-
-若問題較模糊，我會再詢問你想了解的項目。</div>
+        <div id="welcomeMsg">歡迎使用 KMBA CLUB 活動小助手</div>
         <div id="welcomeShortcuts"></div>
         </div>
       </div>
@@ -531,25 +556,8 @@
 
     <div class="bottom-panel" id="bottomPanel">
       <div class="chips-label">快捷提問</div>
-      <div style="padding:0 2px 11px">
-        <a href="./lucky/oct-results/" style="display:flex;align-items:center;justify-content:space-between;gap:10px;text-decoration:none;border:1px solid #dfb95e;border-radius:12px;padding:12px 14px;background:#fff8e5;color:#684b0d;font-weight:700;font-size:14px;min-height:46px">
-          <span>🏆 10 月抽獎結果</span><span style="font-size:12px">查看中獎公告 ↗</span>
-        </a>
-      </div>
-      <div class="chips" id="chips">
-        <button type="button" class="chip" data-q="我的積分怎麼算？">
-          📊 我的積分怎麼算？
-          <span class="chip-sub">各任務 100 分 · 月上限 300 分</span>
-        </button>
-        <button type="button" class="chip" data-q="商品卡怎麼拿？">
-          🎁 商品卡怎麼拿？
-          <span class="chip-sub">依每月總積分排行 · 100～500 元</span>
-        </button>
-        <button type="button" class="chip" data-q="抽獎券怎麼拿？">
-          🎟️ 抽獎券怎麼拿？
-          <span class="chip-sub">100／200／300 分 · 雙月抽獎</span>
-        </button>
-      </div>
+      <div style="padding:0 2px 11px" id="historyAnnouncements"></div>
+      <div class="chips" id="chips"></div>
       <form class="input-area" id="form">
         <input id="input" type="text" enterkeyhint="send" placeholder="輸入問題…" autocomplete="off" maxlength="500" />
         <button type="submit" id="send">送出</button>
@@ -566,7 +574,8 @@
     <div class="debug-panel-body" id="debugBody"></div>
   </div>
 
-  <script src="kb-engine.js?v=V0903"></script>
+  <script src="campaign-config.js?v=V1222"></script>
+  <script src="kb-engine.js?v=V1222"></script>
   <script>
     const messagesEl = document.getElementById('messages');
     const typingEl = document.getElementById('typing');
@@ -575,14 +584,33 @@
     const sendBtn = document.getElementById('send');
     const LOGO_SRC = 'kmba-logo.png';
     const KMBA_LOG_ENDPOINT = 'https://script.google.com/macros/s/AKfycbzjTNHPh1mtr7gANezaRj4WC5gTUu-Dm8KzXRtj0ObrlhmxTo_LN_bEnWVUSvwa1ND0GQ/exec';
-    const KMBA_APP_VERSION = 'V0903';
+    const KMBA_APP_VERSION = 'V1222';
     const KMBA_SESSION_KEY = 'kmbaSessionId';
+    const KMBA_PREVIEW = (function () {
+      try {
+        return new URLSearchParams(location.search).get('preview') === '1';
+      } catch (e) {
+        return false;
+      }
+    })();
     const KMBA_TRAFFIC_TYPE = (function () {
       try {
         const params = new URLSearchParams(location.search);
-        if (params.get('test') === '1' || params.get('debug') === '1') return 'TEST';
+        if (KMBA_PREVIEW || params.get('test') === '1' || params.get('debug') === '1') return 'TEST';
       } catch (e) { /* ignore */ }
       return 'USER';
+    })();
+    (function applyPreviewClock() {
+      try {
+        const params = new URLSearchParams(location.search);
+        if (KMBA_PREVIEW) {
+          const banner = document.getElementById('previewBanner');
+          if (banner) banner.classList.add('show');
+          if (params.get('now') && window.KMBA_CAMPAIGN) {
+            window.KMBA_CAMPAIGN.setNowOverride(params.get('now'));
+          }
+        }
+      } catch (e) { /* ignore */ }
     })();
     const FEEDBACK_REASONS = [
       { id: 'incomplete', label: '答案不完整' },
@@ -692,6 +720,8 @@
         'messageId=' + messageId,
         'intent=' + ((data && data.intent) || ''),
         'traffic_type=' + KMBA_TRAFFIC_TYPE,
+        'answerStatus=' + ((data && (data.faqId === 'need_human' || data.faqId === 'fallback')) ? 'need_human' : 'auto_answered'),
+        'feedbackStatus=no_feedback',
       ];
       if (extra.feedbackReason) parts.push('feedbackReason=' + extra.feedbackReason);
       return parts.join(';');
@@ -722,6 +752,10 @@
         question: payload.question,
         resolved: payload.resolved,
       });
+      if (KMBA_PREVIEW) {
+        debugLog('預覽模式略過寫入', '正式客服紀錄保持不變');
+        return;
+      }
       try {
         await fetch(url, {
           method: 'POST',
@@ -750,6 +784,7 @@
         'messageId=' + messageId,
         'traffic_type=' + KMBA_TRAFFIC_TYPE,
       ];
+      noteParts.push('feedbackStatus=' + (resolved === 'NO' ? 'user_unresolved' : 'resolved'));
       if (feedbackReason) noteParts.push('feedbackReason=' + feedbackReason);
       const payload = {
         action: 'update',
@@ -794,7 +829,7 @@
       actions.dataset.stage = 'main';
       [
         { type: 'helpful', label: '👍 有解決' },
-        { type: 'not-helpful', label: '👎 沒解決' },
+        { type: 'not-helpful', label: '未解決' },
       ].forEach(function (item) {
         const btn = document.createElement('button');
         btn.type = 'button';
@@ -947,7 +982,7 @@
       if (data && data.reply && data.conclusion && data.showFeedback) {
         const footer = document.createElement('div');
         footer.className = 'msg-footer';
-        footer.textContent = '如需協助請聯繫區域業務 📞';
+        footer.textContent = '如需協助，請聯繫您所屬區域的業務窗口。';
         box.appendChild(footer);
       }
 
@@ -1106,9 +1141,16 @@
       }
 
       if (type === 'not-helpful') {
-        if (mainActions) mainActions.querySelectorAll('button').forEach(function (item) { item.disabled = true; });
-        renderFeedbackReasons(feedbackBox, messageId);
-        scrollToBottom();
+        feedbackBox.dataset.submitted = '1';
+        feedbackBox.querySelectorAll('button').forEach(function (item) { item.disabled = true; });
+        updateChatLog(messageId, 'NO');
+        setLoading(true);
+        setTimeout(function () {
+          if (typeof KB !== 'undefined' && KB.handleFeedback) {
+            addBotMsg(KB.handleFeedback('unresolved'));
+          }
+          setLoading(false);
+        }, 200);
       }
     });
 
@@ -1127,15 +1169,63 @@
       });
     }
 
-    (function renderWelcomeShortcuts() {
+    (function renderHomepageFromCampaign() {
+      var model = (window.KB && KB.getHomepageModel) ? KB.getHomepageModel() : (window.KMBA_CAMPAIGN ? KMBA_CAMPAIGN.getHomepageModel() : null);
+      if (!model) {
+        var welcomeFallback = document.getElementById('welcomeMsg');
+        if (welcomeFallback) {
+          welcomeFallback.textContent = '目前沒有可確認的最新活動資訊。如需協助，請聯繫您所屬區域的業務窗口。';
+        }
+        var chipsFallback = document.getElementById('chips');
+        if (chipsFallback) chipsFallback.innerHTML = '';
+        var historyFallback = document.getElementById('historyAnnouncements');
+        if (historyFallback) historyFallback.innerHTML = '';
+        return;
+      }
+      var welcome = document.getElementById('welcomeMsg');
+      if (welcome) welcome.textContent = (model.welcomeLines || []).join('\n');
+      var pageTitle = document.getElementById('pageTitle');
+      if (pageTitle) pageTitle.textContent = model.themeTitle || 'KMBA CLUB 活動小助手';
+      var pageSubtitle = document.getElementById('pageSubtitle');
+      if (pageSubtitle) {
+        pageSubtitle.textContent = model.currentCycle
+          ? 'KMBA CLUB 活動小助手 · KMBA菁英計畫 2026'
+          : 'KT&G 大韓菸草 · KMBA菁英計畫 2026';
+      }
+      var badge = document.getElementById('versionBadge');
+      if (badge) badge.textContent = (KMBA_PREVIEW ? '繁體中文｜預覽｜V1222｜' : '繁體中文｜V1222｜') + model.versionLabel;
+      var historyHost = document.getElementById('historyAnnouncements');
+      if (historyHost) {
+        historyHost.innerHTML = '';
+        (model.historicalAnnouncements || []).forEach(function (item) {
+          var link = document.createElement('a');
+          link.className = 'history-link';
+          link.href = item.url;
+          link.innerHTML = '<span>' + item.label + '<small>不是最新活動</small></span><span style="font-size:12px">查看 ↗</span>';
+          historyHost.appendChild(link);
+        });
+      }
+      var chips = document.getElementById('chips');
+      if (chips) {
+        chips.innerHTML = '';
+        (model.shortcuts || []).forEach(function (item) {
+          var btn = document.createElement('button');
+          btn.type = 'button';
+          btn.className = 'chip';
+          btn.setAttribute('data-q', item.question);
+          btn.innerHTML = item.label + '<span class="chip-sub">' + item.sub + '</span>';
+          chips.appendChild(btn);
+        });
+      }
       var host = document.getElementById('welcomeShortcuts');
       if (!host) return;
+      host.innerHTML = '';
       var label = document.createElement('div');
       label.className = 'suggestion-label';
       label.textContent = '熱門問題';
       host.appendChild(label);
       host.appendChild(buildButtonList(
-        ['我的積分怎麼算？', '商品卡怎麼拿？', '抽獎券怎麼拿？', '9月新品是什麼？', '雙月抽獎怎麼玩？'],
+        model.welcomeShortcuts || [],
         'suggestion-list--options',
         sendMessage
       ));
@@ -1151,7 +1241,7 @@
 
     if (typeof KB === 'undefined' || !KB.answer) {
       addMsg('問答引擎載入失敗，請按 Ctrl+Shift+R 強制重新整理頁面。', 'system');
-    } else if (KB.APP_VERSION !== 'V0903') {
+    } else if (KB.APP_VERSION !== 'V1222') {
       console.warn('[KMBA] 引擎版本異常:', KB.APP_VERSION);
     }
   </script>

@@ -1,9 +1,11 @@
 # KMBA CLUB 2026 — 活動小助手
 
 KT&G 大韓菸草 **KMBA菁英計畫** 官方 FAQ 活動小助手（純前端靜態網站）。  
-**目前版本：V0903**
+**目前版本：V1222（2026/12/22 正式發布）**
 
-**線上版本：** [https://zxcvaden-hub.github.io/KMBA-FAQ/](https://zxcvaden-hub.github.io/KMBA-FAQ/)
+**線上正式站：** [https://zxcvaden-hub.github.io/KMBA-FAQ/](https://zxcvaden-hub.github.io/KMBA-FAQ/)
+
+目前首頁主題為「11–12 月活動積分累計」。店家只需點選「11–12 月積分進度」「下次什麼時候抽獎？」「需要人工協助」，以及「歷史公告｜10/15 中獎結果」。內部預覽可加 `?preview=1`；可用 `?preview=1&now=2027-01-10T12:00:00+08:00` 模擬 1 月抽獎預告。活動內容只從 `campaign-config.js` 讀取；未核准欄位不對外顯示。
 
 ---
 
@@ -95,7 +97,8 @@ KT&G 大韓菸草 **KMBA菁英計畫** 官方 FAQ 活動小助手（純前端靜
 | 檔案／目錄 | 用途 |
 |------------|------|
 | `index.html` | 活動小助手聊天介面（手機優先） |
-| `kb-engine.js` | 問答引擎（V0903） |
+| `campaign-config.js` | 活動設定唯一來源（V1222） |
+| `kb-engine.js` | 問答引擎（V1222） |
 | `assets/` | 9 月新品知識圖等靜態資源 |
 | `kmba-logo.png` | LOGO 大頭貼 |
 | `lucky/index.html` | 雙月抽獎工具頁（操作端／觀看端，非公開入口） |
@@ -137,10 +140,11 @@ https://zxcvaden-hub.github.io/KMBA-FAQ/?debug=1
 `main` 分支根目錄需包含：
 
 - `index.html`
+- `campaign-config.js`
 - `kb-engine.js`
 - `kmba-logo.png`
-- `assets/`（9 月新品知識圖）
-- `lucky/` 資料夾（含 `index.html`、`lucky.js`、`banner.png`）
+- `assets/`
+- `lucky/` 資料夾（含 `index.html`、`lucky.js`、`banner.png`、`oct-results/`）
 
 ---
 
@@ -148,6 +152,7 @@ https://zxcvaden-hub.github.io/KMBA-FAQ/?debug=1
 
 | 版本 | 日期 | 說明 |
 |------|------|------|
+| **V1222** | 2026/12/22 | **下架 V0903 過期活動**：首頁改為「11–12 月積分進度」「下次什麼時候抽獎？」「需要人工協助」；1 月中旬抽獎預告；人工協助改洽區域業務窗口；10/15 中獎結果改標歷史公告。未公布未確認的計分、獎項或券數 |
 | **V0903** | 2026/09/03 | **9 月活動更新**：德尼露・藍寶堅尼 8 號新品 FAQ + 知識圖（`assets/`）；**對外積分規則**恢復 100×3、月上限 300、抽獎券 100/200/300；**內部排行榜算法**（時間加成等）不公開；首頁快捷重排；👍/👎 回饋 + 原因寫入 Sheet 備註；`traffic_type=USER/TEST`（`?test=1`）；情境式延伸問題；修正問答無限迴圈 |
 | **V.0734** | 2026/07/30 | 修正問題比對停用詞；商品卡發放文案；`?debug=1` 除錯面板；lucky 頁更新錄影說明 |
 | **V.0733** | 2026/07/30 | 修正 LINE 手機快捷按鈕無反應（pointerdown、按鈕常駐顯示） |
@@ -184,7 +189,7 @@ https://zxcvaden-hub.github.io/KMBA-FAQ/?debug=1
 | F | FAQ 類別 | topic（如 `raffleTicket`） |
 | G | 是否已解決 | 初次空白；回饋後為 `YES` / `NO` |
 | H | 裝置 | 如 `iPhone / Safari` |
-| I | 版本 | 如 `V0903` |
+| I | 版本 | 如 `V1222` |
 | J | 備註 | 含 `messageId=KMBA-MSG-...` |
 
 ### Web App URL（前端使用 `/exec`）

@@ -1,35 +1,67 @@
-/* KMBA CLUB 2026 V0903 — FAQ engine (static, no backend) */
+/* KMBA CLUB 2026 V1222 — FAQ engine (static, no backend) */
 (function (global) {
   'use strict';
 
-  const APP_VERSION = 'V0903';
+  const APP_VERSION = 'V1222';
 
-  const CAMPAIGN_DATES = {
-    decemberRevealAt: '2026-10-01T00:00:00+08:00',
-  };
+  function campaignApi() {
+    return global.KMBA_CAMPAIGN;
+  }
 
-  /** 當月活動設定（9 月）— 唯一來源 */
+  function currentPeriod() {
+    return campaignApi() ? campaignApi().getCurrentPeriod() : null;
+  }
+
+  function answerPeriod() {
+    return campaignApi() ? campaignApi().getAnswerPeriod() : null;
+  }
+
+  function noCurrentCampaignAnswer() {
+    const api = campaignApi();
+    return formatAnswer({
+      conclusion: (api && api.MESSAGES && api.MESSAGES.noCurrentCampaign) || '目前沒有可確認的最新活動資訊。如需協助，請聯繫您所屬區域的業務窗口。',
+      showFeedback: false,
+    });
+  }
+
+  function humanAssistAnswer() {
+    const api = campaignApi();
+    return formatAnswer({
+      conclusion: (api && api.MESSAGES && api.MESSAGES.needHuman) || '如需協助，請聯繫您所屬區域的業務窗口。',
+      showFeedback: false,
+    });
+  }
+
+  /** 當期／歷史回答都從 campaign-config.js 讀取，不再寫死 9 月 */
   const CAMPAIGN_CONFIG = {
-    monthLabel: '9月',
-    monthProduct: '德尼露・藍寶堅尼 8號',
-    monthProductBrand: 'Tonino Lamborghini',
-    productTagline: '義式超跑精神 × 頂級菸草工藝',
-    productSpecs: {
-      price: 'NT$ 130',
-      tar: '8mg',
-      nicotine: '0.8mg',
-      filter: '不沾唇濾嘴',
+    get monthLabel() {
+      const period = answerPeriod();
+      return period ? period.monthLabel : '';
     },
-    productFeatures: [
-      '不沾唇濾嘴 — 乾淨品味・舒適體驗',
-      '飽滿滑順口感 — 扎實擊喉感，入口滑順純淨，毫無辛辣刺激',
-      '義式超跑美學 — 來自藍寶堅尼家族，品味生活的極致象徵',
-      '嚴選頂級菸草 — 精選調配工藝，香氣飽滿純淨',
-    ],
-    productImages: [
-      { src: 'assets/sept-product-features.png', alt: '9月新品特色介紹 — 德尼露・藍寶堅尼 8號' },
-      { src: 'assets/sept-product-specs.png', alt: '9月新品規格 — 建議零售價 NT$130' },
-    ],
+    get monthProduct() {
+      const period = answerPeriod();
+      return (period && period.product && period.product.name) || '';
+    },
+    get monthProductBrand() {
+      const period = answerPeriod();
+      return (period && period.product && period.product.brand) || '';
+    },
+    get productTagline() {
+      const period = answerPeriod();
+      return (period && period.product && period.product.tagline) || '';
+    },
+    get productSpecs() {
+      const period = answerPeriod();
+      return (period && period.product && period.product.specs) || {};
+    },
+    get productFeatures() {
+      const period = answerPeriod();
+      return (period && period.product && period.product.features) || [];
+    },
+    get productImages() {
+      const period = answerPeriod();
+      return (period && period.product && period.product.images) || [];
+    },
   };
 
   /**
@@ -69,7 +101,7 @@
     '後端API', '資料庫', '內部系統', 'HORECA', 'Survey Cake',
   ];
 
-  const FOOTER = '如需協助請聯繫區域業務 📞';
+  const FOOTER = '如需協助，請聯繫您所屬區域的業務窗口。';
 
   const RELATED_QUESTIONS = {
     giftCard: [
@@ -125,8 +157,9 @@
     display_photo: ['照片怎樣才算合格？', '陳列任務幾分？', '客人推薦怎麼拍？'],
     display_photo_bare: ['新品要拍多清楚？', '陳列任務幾分？', '客人推薦怎麼拍？'],
     customer_photo: ['怎樣的照片可能不通過？', '照片裡一定要有新品嗎？', '客人一定要露臉嗎？'],
-    monthly_tasks: ['9月新品是什麼？', '新品陳列怎麼拍？', '這個月有哪些任務？'],
+    monthly_tasks: ['新品是什麼？', '新品陳列怎麼拍？', '這個月有哪些任務？'],
     sept_product_info: ['這個月有哪些任務？', '新品陳列怎麼拍？', '客人推薦怎麼拍？'],
+    current_product_info: ['這個月有哪些任務？', '新品陳列怎麼拍？', '客人推薦怎麼拍？'],
     quiz_task: ['我的積分怎麼算？', '100分有幾張抽獎券？', '這個月有哪些任務？'],
     ranking_calc: ['我的積分怎麼算？', '100分有幾張抽獎券？', '商品卡怎麼拿？'],
     rewards_guide: ['商品卡級距', '抽獎券規則', '雙月抽獎獎項有哪些？'],
@@ -136,7 +169,7 @@
     customerPhoto: {
       required: [
         '需能辨識正在進行本月新品推薦相關情境',
-        '當月新品（' + CAMPAIGN_CONFIG.monthProduct + '）需清楚可見',
+        '當月新品（' + (CAMPAIGN_CONFIG.monthProduct || '當月新品') + '）需清楚可見',
       ],
       allowed: [
         'Bartender 向客人介紹新品的互動畫面',
@@ -152,7 +185,7 @@
     },
     displayPhoto: {
       required: [
-        '當月新品（' + CAMPAIGN_CONFIG.monthProduct + '）清楚可見',
+        '當月新品（' + (CAMPAIGN_CONFIG.monthProduct || '當月新品') + '）清楚可見',
         '商品陳列完整',
       ],
       allowed: ['店內環境可適度入鏡但非必要'],
@@ -190,9 +223,8 @@
   // 比對問題時剝除的語助詞（不刪「有」「哪些」，避免「獎勵有哪些」被削成「獎勵」而誤判）
   const STOPWORDS = /請問|請教|想问|想問|可以|能不能|可否|帮我|幫我|告诉我|告訴我|想知道|怎么|怎麼|如何|什么|什麼|甚么|一下|吗|嗎|呢|啊|呀|喔|哦|吧|的|了|在|是|嘛|么/g;
 
-  function canShowDecemberReward(now) {
-    const revealAt = new Date(CAMPAIGN_DATES.decemberRevealAt);
-    return (now || new Date()).getTime() >= revealAt.getTime();
+  function canShowDecemberReward() {
+    return false;
   }
 
   function normalizeVariants(text) {
@@ -247,25 +279,20 @@
   }
 
   function stripDecemberContent(text) {
-    if (canShowDecemberReward()) return text;
+    if (!text) return text;
+    if (String(text).indexOf('【歷史資訊') === 0) return text;
     let r = text;
     const patterns = [
-      /10[–\-—至到]11月累積.*?抽/g,
       /12月抽[獎奖]/g,
       /12月15日公布/g,
       /12\/15 公布/g,
       /15×2[,，]?000元[^。\n]*/g,
       /15×2[,，]?000[^。\n]*/g,
       /2[,，]?000元統一超商商品卡/g,
-      /2[,，]?000元/g,
-      /2000元/g,
       /雙倍加碼[^。\n]*/g,
-      /雙倍[^。\n]*/g,
-      /加碼[^。\n]*/g,
       /10[–\-—]11月累積→12月抽[^。\n]*/g,
     ];
     patterns.forEach((p) => { r = r.replace(p, ''); });
-    r = r.replace(/12月/g, '');
     return r.replace(/\n{3,}/g, '\n\n').replace(/^\s+$/gm, '').trim();
   }
 
@@ -296,23 +323,12 @@
     return body;
   }
 
-  function bimonthlyDetailsForQuery(query, detailed) {
-    const lines = [
-      '8–9 月累積的抽獎券，於 10 月抽（15位×1,000元商品卡），10/15 公布。',
-    ];
-    if (canShowDecemberReward() && detailed) {
-      lines.push('10–11 月累積的抽獎券，於 12 月抽（15位×2,000元商品卡，雙倍加碼），12/15 公布。');
-    }
-    lines.push('每次抽完後，抽獎券會重新計算。');
-    return lines;
+  function bimonthlyDetailsForQuery() {
+    return ['每次抽完後，抽獎券會重新計算。'];
   }
 
   function bimonthlyPrizeConclusion() {
-    let text = '雙月抽獎獎項為統一超商商品卡：10 月場 15 位 × 1,000 元';
-    if (canShowDecemberReward()) {
-      text += '；12 月場 15 位 × 2,000 元（雙倍加碼）';
-    }
-    return text + '。';
+    return campaignApi().MESSAGES.noCurrentCampaign;
   }
 
   function getChatContext() {
@@ -439,24 +455,34 @@
     return lines;
   }
 
-  function septemberTasksLines() {
+  function currentTasksLines() {
+    const period = answerPeriod();
+    if (!period || !period.tasks) return [];
     const p = ACTIVITY_POINTS;
-    const product = CAMPAIGN_CONFIG.monthProduct;
-    return [
-      '🏁 ' + CAMPAIGN_CONFIG.monthLabel + '任務',
+    const product = (period.product && period.product.name) || '當月新品';
+    const lines = [
+      period.monthLabel + '任務',
       '',
-      '📝 品牌隨堂測驗',
-      '完成即可獲得 ' + p.quizComplete + ' 分。',
-      '',
-      '📸 新品陳列任務',
-      '完成' + product + '新品陳列並上傳照片，審核通過 +' + p.displayApproved + ' 分。',
-      '',
-      '🙋 客人推薦任務',
-      '向客人推薦本月活動新品並依規定上傳照片，審核通過 +' + p.customerApproved + ' 分。',
-      '',
-      '常態任務每月積分上限 ' + p.monthlyCap + ' 分。',
-      '如有任務資格或特殊狀況，請洽各區業務確認。',
     ];
+    (period.tasks.items || []).forEach(function (item) {
+      lines.push(item.name);
+      lines.push(item.detail);
+      lines.push('');
+    });
+    if (!period.tasks.items || !period.tasks.items.length) {
+      lines.push('品牌隨堂測驗');
+      lines.push('完成即可獲得 ' + p.quizComplete + ' 分。');
+      lines.push('');
+      lines.push('新品陳列任務');
+      lines.push('完成' + product + '新品陳列並上傳照片，審核通過 +' + p.displayApproved + ' 分。');
+      lines.push('');
+      lines.push('客人推薦任務');
+      lines.push('向客人推薦本月活動新品並依規定上傳照片，審核通過 +' + p.customerApproved + ' 分。');
+      lines.push('');
+    }
+    lines.push('常態任務每月積分上限 ' + p.monthlyCap + ' 分。');
+    lines.push('如有任務資格或特殊狀況，請聯繫您所屬區域的業務窗口。');
+    return lines;
   }
 
   function checklistBlock(type) {
@@ -494,14 +520,28 @@
       keywords: ['任務類型解說', '任务类型解说', '任務類型', '全部任務比較', '全部任務'],
       match(n) { return /任務類型解說|任务类型解说|全部任務比較/.test(n); },
       get(depth) {
-        const details = septemberTasksLines();
+        const period = answerPeriod();
+        if (!period || !period.tasks) {
+          return formatAnswer({
+            conclusion: '常態任務包含品牌隨堂考、新品陳列及客人推薦；另有拜訪任務可獲抽獎券。',
+            details: [
+              '品牌隨堂考、新品陳列、客人推薦可累積當月任務積分。',
+              '拜訪任務前往其他 KMBA 簽約店家拍照，每完成一間可獲抽獎券，不計一般積分。',
+              '當月新品與當期任務內容，僅在已核准且仍有效的活動期間提供。',
+            ],
+            nextStep: step('tasks'),
+            suggestions: RELATED_QUESTIONS.tasks,
+          });
+        }
+        const details = currentTasksLines();
         details.push(
           '',
-          '【拜訪任務】前往其他 KMBA 簽約店家拍照，LINE 上傳，每月 20 日審核',
+          '【拜訪任務】前往其他 KMBA 簽約店家拍照並依規定上傳，每月 20 日審核',
           '每完成一間店 → 1 張抽獎券（每月最多 5 間，不計一般積分）',
         );
+        const prefix = campaignApi().isCurrentlyValid(period) ? '' : campaignApi().historicalPrefix(period);
         return formatAnswer({
-          conclusion: CAMPAIGN_CONFIG.monthLabel + '主要任務包含品牌隨堂測驗、新品陳列及客人推薦；另有拜訪任務可獲抽獎券。',
+          conclusion: prefix + period.monthLabel + '主要任務包含' + period.tasks.summary + '；另有拜訪任務可獲抽獎券。',
           details,
           nextStep: step('tasks'),
           suggestions: RELATED_QUESTIONS.tasks,
@@ -609,18 +649,8 @@
           && !/100分|200分|300分|幾張|几张|歸零|重新計|重新计/.test(n)
           && !/公平|公正|黑箱|作弊/.test(n);
       },
-      get(depth, query) {
-        const showDec = canShowDecemberReward();
-        const details = [
-          '抽獎券完成任務累積，每兩個月抽獎一次。',
-          ...bimonthlyDetailsForQuery(query, showDec || depth === 'detailed'),
-        ];
-        return formatAnswer({
-          conclusion: bimonthlyPrizeConclusion(),
-          details,
-          nextStep: step('drawTime'),
-          suggestions: RELATED_QUESTIONS.raffleTicket,
-        });
+      get() {
+        return noCurrentCampaignAnswer();
       },
     },
     {
@@ -648,7 +678,7 @@
             '同一位參加者每期最多中獎一次。',
             '抽獎時會公布使用的彩券期別、開獎號碼與中獎結果。',
           ],
-          reminder: '10 月場與 12 月場皆會全程錄影，實際公布方式請以活動通知為準。',
+          reminder: '抽獎過程會全程錄影，實際公布方式請以活動通知為準。',
           nextStep: '若想了解抽獎券如何累積，可查看完整抽獎規則。',
           suggestions: [
             '請完整說明抽獎規則',
@@ -789,14 +819,12 @@
       topic: 'raffleTicket',
       keywords: ['完整說明抽獎', '抽獎規則', '抽奖规则', '完整抽獎', '雙月抽獎規則', '抽獎券規則'],
       match(n) { return /完整.*抽|抽獎規則|抽奖规则|雙月.*規|双月.*规|抽獎券規則/.test(n); },
-      get(depth, query) {
+      get() {
         return formatAnswer({
-          conclusion: '抽獎券依當月活動積分兌換，每兩個月抽獎一次。' + bimonthlyPrizeConclusion(),
-          details: [
-            ...raffleTicketRulesLines(true),
-            '',
-            ...bimonthlyDetailsForQuery(query, true),
-          ],
+          conclusion: '抽獎券依當月活動積分兌換。',
+          details: raffleTicketRulesLines(true).concat([
+            '當期抽獎日期與獎項僅在已核准且仍有效時提供。',
+          ]),
           nextStep: step('drawTime'),
           suggestions: CONTEXTUAL_FOLLOWUPS.raffle_rules_full,
         });
@@ -985,7 +1013,7 @@
       },
       get() {
         return formatAnswer({
-          conclusion: '需要保留新品。照片中需清楚呈現當月新品（' + CAMPAIGN_CONFIG.monthProduct + '）。',
+          conclusion: '需要保留新品。照片中需清楚呈現當月新品' + (CAMPAIGN_CONFIG.monthProduct ? '（' + CAMPAIGN_CONFIG.monthProduct + '）' : '') + '。',
           details: [
             '客人推薦照片與新品陳列照片皆需讓當月新品清楚可見。',
             '新品被遮擋、過小或無法辨識，較可能無法通過審核。',
@@ -1190,33 +1218,34 @@
       },
     },
     {
-      id: 'sept_product_info',
+      id: 'current_product_info',
       topic: 'tasks',
       keywords: [
-        '9月新品是什麼', '九月新品', '9月新品', '本月新品', '新品是什麼', '新品介绍', '新品介紹',
-        '新品知識', '新品知识', '藍寶堅尼', '德尼露', 'lamborghini', 'tonino', '8號新品',
+        '本月新品', '新品是什麼', '新品介绍', '新品介紹',
+        '新品知識', '新品知识',
       ],
       match(n) {
-        return (/九月|9月|本月/.test(n) && /新品|新產品|新产品/.test(n))
-          || /藍寶堅尼|德尼露|lamborghini|tonino/.test(n)
-          || /新品.*什麼|什麼新品|新品介紹|新品介绍|新品知識|新品知识/.test(n)
-          || n === '9月新品是什麼';
+        return /本月/.test(n) && /新品|新產品|新产品/.test(n)
+          || /新品.*什麼|什麼新品|新品介紹|新品介绍|新品知識|新品知识/.test(n);
       },
       get() {
-        const specs = CAMPAIGN_CONFIG.productSpecs;
-        const featureLines = CAMPAIGN_CONFIG.productFeatures.map(function (line) { return '✦ ' + line; });
+        const period = answerPeriod();
+        if (!period || !period.product) return noCurrentCampaignAnswer();
+        const specs = period.product.specs || {};
+        const featureLines = (period.product.features || []).map(function (line) { return '✦ ' + line; });
+        const prefix = campaignApi().isCurrentlyValid(period) ? '' : campaignApi().historicalPrefix(period);
         return formatAnswer({
-          conclusion: CAMPAIGN_CONFIG.monthLabel + '新品為「' + CAMPAIGN_CONFIG.monthProduct + '」— ' + CAMPAIGN_CONFIG.productTagline,
+          conclusion: prefix + period.monthLabel + '新品為「' + period.product.name + '」— ' + period.product.tagline,
           details: featureLines.concat([
             '',
             '建議零售價 ' + specs.price + '｜焦油 ' + specs.tar + '｜尼古丁 ' + specs.nicotine,
             '特色：' + specs.filter,
             '',
-            '下方為官方新品知識圖，供您參考 👇',
+            '下方為新品知識圖，供您參考。',
           ]),
-          images: CAMPAIGN_CONFIG.productImages.slice(),
+          images: (period.product.images || []).slice(),
           nextStep: step('displayPhoto'),
-          suggestions: CONTEXTUAL_FOLLOWUPS.sept_product_info,
+          suggestions: CONTEXTUAL_FOLLOWUPS.current_product_info,
         });
       },
     },
@@ -1226,9 +1255,12 @@
       keywords: ['每月有哪些任務', '每月任務', '這個月有哪些任務', '这个月有哪些任务', '本月任務', '本月任务'],
       match(n) { return (/每月|本月|這個月|这个月/.test(n) && /任務|任务/.test(n)) || n === '這個月有哪些任務'; },
       get() {
+        const period = answerPeriod();
+        if (!period || !period.tasks) return noCurrentCampaignAnswer();
+        const prefix = campaignApi().isCurrentlyValid(period) ? '' : campaignApi().historicalPrefix(period);
         return formatAnswer({
-          conclusion: CAMPAIGN_CONFIG.monthLabel + '主要任務：品牌隨堂測驗、新品陳列、客人推薦。',
-          details: septemberTasksLines(),
+          conclusion: prefix + period.monthLabel + '主要任務：' + period.tasks.summary + '。',
+          details: currentTasksLines(),
           nextStep: step('tasks'),
           suggestions: CONTEXTUAL_FOLLOWUPS.monthly_tasks,
         });
@@ -1243,7 +1275,9 @@
         const pts = ACTIVITY_POINTS.displayApproved;
         return formatAnswer({
           conclusion: '新品陳列任務審核通過 +' + pts + ' 分；未完成或未通過 +0 分。',
-          details: ['本月新品：' + CAMPAIGN_CONFIG.monthProduct + '（' + CAMPAIGN_CONFIG.monthProductBrand + '）'],
+          details: CAMPAIGN_CONFIG.monthProduct
+            ? ['本月新品：' + CAMPAIGN_CONFIG.monthProduct + (CAMPAIGN_CONFIG.monthProductBrand ? '（' + CAMPAIGN_CONFIG.monthProductBrand + '）' : '')]
+            : ['當月新品名稱僅在已核准且仍有效的活動期間提供。'],
           nextStep: step('displayPhoto'),
           suggestions: CONTEXTUAL_FOLLOWUPS.display_photo,
         });
@@ -1506,7 +1540,7 @@
     reward: {
       '日常任務獎項-商品卡怎麼拿': '商品卡怎麼拿',
       '100分有幾張抽獎券': '100分有幾張抽獎券',
-      '抽獎獎項-1000元商品卡15位': '雙月抽獎獎項有哪些？',
+      '抽獎獎項': '雙月抽獎獎項有哪些？',
     },
   };
 
@@ -1560,7 +1594,7 @@
       options: [
         '日常任務獎項-商品卡怎麼拿',
         '100分有幾張抽獎券',
-        '抽獎獎項-1000元商品卡15位',
+        '抽獎獎項',
       ],
       topic: 'rewardClarify',
     },
@@ -1729,13 +1763,9 @@
   }
 
   function packResult(formatted, intent, tracking) {
-    const hasOptions = formatted.options && formatted.options.length;
     const noFeedbackIntents = ['clarify', 'welcome', 'greeting', 'fallback', 'guardrail', 'photoValidate', 'feedback'];
-    const showFeedback = formatted.showFeedback !== false
-      && !noFeedbackIntents.includes(intent)
-      && !hasOptions
-      && !!(formatted.conclusion);
-    const reply = buildReplyText(formatted, intent !== 'feedback' && intent !== 'welcome' && intent !== 'greeting');
+    const alreadyGuidesHuman = /區域的業務窗口/.test(String(formatted.conclusion || ''));
+    const reply = buildReplyText(formatted, intent !== 'feedback' && intent !== 'welcome' && intent !== 'greeting' && !alreadyGuidesHuman);
     const track = resolveTracking(intent, formatted, tracking);
     let suggestions = formatted.suggestions || [];
     if (track.faqId && CONTEXTUAL_FOLLOWUPS[track.faqId]) {
@@ -1743,6 +1773,17 @@
     } else if (suggestions.length > 3) {
       suggestions = suggestions.slice(0, 3);
     }
+    if (campaignApi() && campaignApi().filterVisibleQuestions) {
+      suggestions = campaignApi().filterVisibleQuestions(suggestions);
+    }
+    const options = campaignApi() && campaignApi().filterVisibleQuestions
+      ? campaignApi().filterVisibleQuestions(formatted.options || [])
+      : (formatted.options || []);
+    const hasOptions = options.length > 0;
+    const showFeedback = formatted.showFeedback !== false
+      && !noFeedbackIntents.includes(intent)
+      && !hasOptions
+      && !!(formatted.conclusion);
     return {
       reply,
       conclusion: formatted.conclusion,
@@ -1751,7 +1792,7 @@
       nextStep: formatted.nextStep || '',
       suggestions: suggestions,
       images: formatted.images || [],
-      options: formatted.options || [],
+      options: options,
       optionTopic: formatted.optionTopic || null,
       showFeedback,
       intent: intent || null,
@@ -1768,14 +1809,9 @@
         showFeedback: false,
       }), 'feedback');
     }
-    if (type === 'more') {
+    if (type === 'more' || type === 'unresolved') {
       clearChatContext();
-      return packResult({
-        conclusion: '可以直接描述你還想確認的內容，或選擇下方分類。',
-        details: [],
-        options: ['任務內容', '積分與商品卡', '抽獎券', '照片規則', '拜訪任務'],
-        showFeedback: false,
-      }, 'feedback');
+      return packResult(humanAssistAnswer(), 'feedback');
     }
     return packResult(formatAnswer({ conclusion: '如需協助請再輸入問題。', showFeedback: false }), 'feedback');
   }
@@ -1786,28 +1822,115 @@
     const rewardContext = /超商|礼券|禮券|獎勵|奖励|排行|獎品|奖品|商品卡|雙月|抽獎/.test(q + n);
     if (['售價', '批发', '批發', '價格', 'price', 'wholesale', 'cost'].some((k) => q.includes(k))) {
       return packResult(formatAnswer({
-        conclusion: '關於價格資訊，請洽詢您的區域業務，我無法提供喔 🙏',
+        conclusion: campaignApi().MESSAGES.needHuman,
       }), 'guardrail');
     }
     if (!rewardContext && ['多少錢', '多少钱'].some((k) => q.includes(k))) {
       return packResult(formatAnswer({
-        conclusion: '關於價格資訊，請洽詢您的區域業務，我無法提供喔 🙏',
+        conclusion: campaignApi().MESSAGES.needHuman,
       }), 'guardrail');
     }
     if (['法令', '法規', '违法', '違法', 'legal', 'regulation', 'law'].some((k) => q.includes(k))) {
       return packResult(formatAnswer({
-        conclusion: '法規相關問題請洽 KMBA 總部或區域業務，我無法提供法規判定。',
+        conclusion: campaignApi().MESSAGES.needHuman,
       }), 'guardrail');
     }
     return null;
   }
 
   function fallbackResponse() {
-    return clarifyResponse(
-      '我還不確定你想問哪一項，可以換個方式描述，或選擇下方分類：',
-      ['任務內容', '積分與商品卡', '抽獎券', '拜訪任務', '照片規則'],
-      'fallbackSelect',
-    );
+    return humanAssistAnswer();
+  }
+
+  function historyNotFoundAnswer() {
+    return formatAnswer({
+      conclusion: campaignApi().MESSAGES.historyNotFound,
+      showFeedback: false,
+    });
+  }
+
+  function cycleAnswer(kind) {
+    const payload = campaignApi().getCycleAnswer(kind);
+    if (!payload) return noCurrentCampaignAnswer();
+    return formatAnswer({
+      conclusion: payload.conclusion,
+      details: payload.details || [],
+      suggestions: payload.suggestions || [],
+      showFeedback: false,
+    });
+  }
+
+  function answerCurrentCycleQuestion(query) {
+    const api = campaignApi();
+    if (!api || !api.getCurrentCycle()) return null;
+    const kind = api.classifyCycleQuestion(query);
+    if (!kind) return null;
+    return packResult(cycleAnswer(kind), 'matched', {
+      faqId: 'cycle_' + kind,
+      category: 'cycle',
+    });
+  }
+
+  function answerHistoricalMonth(query, month) {
+    const api = campaignApi();
+    const current = api.getCurrentPeriod();
+    if (current && current.month === month && !/歷史|历史/.test(query)) {
+      api.setAnswerPeriod(current);
+      return null;
+    }
+    const period = api.getPeriodByMonth(month, 2026);
+    if (/抽獎結果|中獎名單|中奖名单|開獎結果/.test(query)) {
+      const announcement = (api.HISTORICAL_ANNOUNCEMENTS || []).find(function (item) {
+        return item.approvalStatus === 'approved' && item.kind === 'historical' && String(item.publishedAt || '').indexOf('-' + String(month).padStart(2, '0') + '-') !== -1;
+      });
+      if (announcement) {
+        return packResult(formatAnswer({
+          conclusion: '【' + announcement.label + '】這不是最新活動。',
+          details: ['請由首頁「' + announcement.label + '」連結查看。'],
+          showFeedback: false,
+        }), 'matched', { faqId: 'historical_announcement', category: 'history' });
+      }
+    }
+    if (!api.isApproved(period)) {
+      api.setAnswerPeriod(null);
+      return packResult(historyNotFoundAnswer(), 'fallback', {
+        faqId: 'history_not_found',
+        category: 'history',
+      });
+    }
+    api.setAnswerPeriod(period);
+    if (/抽獎結果|中獎名單|中奖名单|開獎結果/.test(query) && period.announcementUrl) {
+      return packResult(formatAnswer({
+        conclusion: api.historicalPrefix(period) + period.monthLabel + '抽獎結果請查看歷史公告。',
+        details: ['這不是最新活動公告。'],
+        reminder: period.announcementLabel || '歷史公告',
+        showFeedback: false,
+      }), 'matched', { faqId: 'historical_announcement', category: 'history' });
+    }
+    if (/新品/.test(query) && period.product) {
+      const specs = period.product.specs || {};
+      return packResult(formatAnswer({
+        conclusion: api.historicalPrefix(period) + period.monthLabel + '新品為「' + period.product.name + '」— ' + period.product.tagline,
+        details: [
+          '建議零售價 ' + specs.price + '｜焦油 ' + specs.tar + '｜尼古丁 ' + specs.nicotine,
+          '特色：' + specs.filter,
+        ],
+        images: (period.product.images || []).slice(),
+        showFeedback: true,
+      }), 'matched', { faqId: 'historical_product', category: 'history' });
+    }
+    if (/任務/.test(query) && period.tasks) {
+      return packResult(formatAnswer({
+        conclusion: api.historicalPrefix(period) + period.monthLabel + '主要任務：' + period.tasks.summary + '。',
+        details: currentTasksLines(),
+        showFeedback: true,
+      }), 'matched', { faqId: 'historical_tasks', category: 'history' });
+    }
+    return packResult(formatAnswer({
+      conclusion: api.historicalPrefix(period) + '已找到' + period.monthLabel + '已核准資料。請再說明想查新品或任務。',
+      details: ['歷史資訊不會當作目前活動。'],
+      showFeedback: false,
+    }), 'matched', { faqId: 'historical_period', category: 'history' });
   }
 
   function answer(query, callDepth) {
@@ -1835,6 +1958,103 @@
 
     const blocked = guardrailBlock(query);
     if (blocked) return blocked;
+
+    if (!campaignApi()) {
+      return packResult(formatAnswer({
+        conclusion: '目前沒有可確認的最新活動資訊。如需協助，請聯繫您所屬區域的業務窗口。',
+        showFeedback: false,
+      }), 'fallback', { faqId: 'config_unavailable', category: 'system' });
+    }
+
+    if (campaignApi()) {
+      campaignApi().setAnswerPeriod(campaignApi().getCurrentPeriod());
+      if (campaignApi().isHistoricalAnnouncementQuery && campaignApi().isHistoricalAnnouncementQuery(query)) {
+        const announcement = (campaignApi().HISTORICAL_ANNOUNCEMENTS || []).find(function (item) {
+          return item.approvalStatus === 'approved' && item.kind === 'historical';
+        });
+        if (announcement) {
+          return packResult(formatAnswer({
+            conclusion: '【' + announcement.label + '】這不是最新活動。',
+            details: ['請由首頁「' + announcement.label + '」連結查看。'],
+            showFeedback: false,
+          }), 'matched', { faqId: 'historical_announcement', category: 'history' });
+        }
+      }
+      if (campaignApi().isHumanAssistQuestion && campaignApi().isHumanAssistQuestion(query)) {
+        return packResult(humanAssistAnswer(), 'matched', {
+          faqId: 'need_human',
+          category: 'human',
+        });
+      }
+      if (campaignApi().isStoreLookupQuestion(query) && campaignApi().getCurrentCycle()) {
+        return packResult(cycleAnswer('points'), 'matched', {
+          faqId: 'cycle_points',
+          category: 'cycle',
+        });
+      }
+      if (campaignApi().isStoreSpecificQuestion(query)) {
+        return packResult(humanAssistAnswer(), 'fallback', {
+          faqId: 'need_human',
+          category: 'human',
+        });
+      }
+      const cycleHit = answerCurrentCycleQuestion(query);
+      if (cycleHit) return cycleHit;
+      const askedMonth = campaignApi().detectExplicitMonth(query);
+      if (askedMonth) {
+        if (campaignApi().getCurrentCycle() && campaignApi().isCycleMonth(askedMonth)) {
+          const cycleKind = /抽獎券|券/.test(query) ? 'tickets' : (/抽獎|開獎/.test(query) ? 'draw' : 'points');
+          return packResult(cycleAnswer(cycleKind), 'matched', {
+            faqId: 'cycle_' + cycleKind,
+            category: 'cycle',
+          });
+        }
+        if (campaignApi().getCurrentCycle() && askedMonth === 1) {
+          const januaryKind = /抽獎|開獎|中旬/.test(query) ? 'draw' : 'january';
+          return packResult(cycleAnswer(januaryKind), 'matched', {
+            faqId: 'cycle_' + januaryKind,
+            category: 'cycle',
+          });
+        }
+        if (campaignApi().getCurrentCycle() && askedMonth === 9 && !/歷史|历史/.test(query)) {
+          return packResult(cycleAnswer('overview'), 'matched', {
+            faqId: 'cycle_overview',
+            category: 'cycle',
+          });
+        }
+        const historical = answerHistoricalMonth(query, askedMonth);
+        if (historical) return historical;
+      } else if (campaignApi().isCurrentCampaignQuestion(query) && !campaignApi().getCurrentPeriod() && !campaignApi().getCurrentCycle()) {
+        return packResult(noCurrentCampaignAnswer(), 'fallback', {
+          faqId: 'no_current_campaign',
+          category: 'campaign',
+        });
+      } else if (/最新活動|目前活動|本月活動|當月活動/.test(query) && campaignApi().getCurrentCycle()) {
+        return packResult(cycleAnswer('overview'), 'matched', {
+          faqId: 'cycle_overview',
+          category: 'cycle',
+        });
+      } else if (campaignApi().getCurrentCycle()) {
+        return packResult(humanAssistAnswer(), 'fallback', {
+          faqId: 'need_human',
+          category: 'human',
+        });
+      } else if (/最新活動|目前活動|本月活動|當月活動/.test(query) && campaignApi().getCurrentPeriod()) {
+        const period = campaignApi().getCurrentPeriod();
+        campaignApi().setAnswerPeriod(period);
+        const details = [];
+        if (period.product) details.push(period.monthLabel + '新品：' + period.product.name);
+        if (period.tasks) details.push(period.monthLabel + '主要任務：' + period.tasks.summary);
+        return packResult(formatAnswer({
+          conclusion: '目前已核准的當期活動為 ' + period.monthLabel + '。',
+          details: details,
+          suggestions: campaignApi().getHomepageModel().welcomeShortcuts.filter(function (item) {
+            return /新品|任務/.test(item);
+          }),
+          showFeedback: true,
+        }), 'matched', { faqId: 'current_campaign', category: 'campaign' });
+      }
+    }
 
     const ctx = getChatContext();
 
@@ -1978,13 +2198,18 @@
     }
 
     if (/你好|您好|嗨|哈囉|早安|午安|晚安/.test(query)) {
+      const cycleModel = campaignApi() && campaignApi().getCurrentCycle()
+        ? campaignApi().getHomepageModel()
+        : null;
       return packResult(formatAnswer({
         conclusion: '歡迎使用 KMBA CLUB 活動小助手 👋',
-        details: [
-          '你可以直接用平常說話的方式提問。',
-          '若問題較模糊，我會再詢問你想了解的項目。',
-        ],
-        suggestions: ['任務類型解說', '獎勵有哪些'],
+        details: cycleModel
+          ? ['請點選下方快捷按鈕查看 11–12 月積分進度、下次抽獎時間，或聯繫人工協助。']
+          : [
+              '你可以直接用平常說話的方式提問。',
+              '若問題較模糊，我會再詢問你想了解的項目。',
+            ],
+        suggestions: cycleModel ? cycleModel.welcomeShortcuts : ['任務類型解說', '獎勵有哪些'],
       }), 'greeting');
     }
 
@@ -2003,6 +2228,9 @@
     CAMPAIGN_CONFIG,
     ACTIVITY_POINTS,
     INTERNAL_RANKING,
+    getHomepageModel: function () {
+      return campaignApi() ? campaignApi().getHomepageModel() : null;
+    },
     _debug: { normalize, KNOWLEDGE, matchKnowledge, getChatContext, isTopicOnlyInput, resolveTopicClarifyId },
   };
 })(window);
