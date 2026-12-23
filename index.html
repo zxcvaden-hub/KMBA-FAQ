@@ -395,25 +395,33 @@
       color: var(--blue-dark);
     }
     .chips {
-      padding: 4px 12px 0;
+      padding: 6px 12px 0;
       background: var(--soft);
       display: grid;
-      grid-template-columns: 1fr 1fr;
-      gap: 6px;
+      grid-template-columns: repeat(2, minmax(0, 1fr));
+      gap: 7px;
       flex-shrink: 0;
     }
     .chip {
       border: 1.5px solid #C5D9F2;
       background: #fff;
       color: var(--blue-dark);
-      padding: 6px 8px;
+      padding: 8px 10px;
       border-radius: 10px;
-      font-size: 12px;
+      font-size: 13px;
       font-weight: 700;
       cursor: pointer;
-      text-align: left;
+      text-align: center;
       width: 100%;
-      min-height: 34px;
+      min-width: 0;
+      min-height: 44px;
+      white-space: normal;
+      overflow-wrap: anywhere;
+      word-break: break-word;
+      line-height: 1.35;
+      display: flex;
+      align-items: center;
+      justify-content: center;
       -webkit-tap-highlight-color: transparent;
       touch-action: manipulation;
       font-family: inherit;
@@ -1235,7 +1243,7 @@
           btn.type = 'button';
           btn.className = 'chip';
           btn.setAttribute('data-q', item.question);
-          btn.innerHTML = item.label;
+          btn.textContent = item.label;
           chips.appendChild(btn);
         });
       }

@@ -151,12 +151,12 @@
       announcementUrl: { approvalStatus: 'unapproved', value: null, label: '公告連結' },
     },
     shortcuts: [
-      { id: 'cycle-gift', question: '商品卡怎麼領？', label: '商品卡怎麼領？', sub: '由所屬區域業務窗口發放', kind: 'cycle' },
-      { id: 'cycle-tickets', question: '抽獎券怎麼拿？', label: '抽獎券怎麼拿？', sub: '虛擬券，不需另外領取', kind: 'cycle' },
-      { id: 'cycle-ticket-count', question: '怎麼查我的抽獎券張數？', label: '怎麼查我的抽獎券張數？', sub: '請聯繫所屬區域業務窗口', kind: 'cycle' },
-      { id: 'cycle-points', question: '我的積分怎麼查？', label: '我的積分怎麼查？', sub: '請聯繫所屬區域業務窗口', kind: 'cycle' },
-      { id: 'cycle-draw', question: '下次什麼時候抽獎？', label: '下次什麼時候抽獎？', sub: '預計 2027 年 1 月中旬', kind: 'cycle' },
-      { id: 'cycle-human', question: '需要人工協助', label: '需要人工協助', sub: '請聯繫所屬區域業務窗口', kind: 'cycle' },
+      { id: 'cycle-gift', question: '商品卡怎麼領？', label: '商品卡怎麼領？', sub: '', kind: 'cycle' },
+      { id: 'cycle-tickets', question: '抽獎券怎麼拿？', label: '抽獎券怎麼拿？', sub: '', kind: 'cycle' },
+      { id: 'cycle-ticket-count', question: '怎麼查我的抽獎券張數？', label: '查抽獎券張數', sub: '', kind: 'cycle' },
+      { id: 'cycle-points', question: '我的積分怎麼查？', label: '查我的積分', sub: '', kind: 'cycle' },
+      { id: 'cycle-draw', question: '下次什麼時候抽獎？', label: '下次抽獎時間', sub: '', kind: 'cycle' },
+      { id: 'cycle-human', question: '需要人工協助', label: '需要人工協助', sub: '', kind: 'cycle' },
     ],
   };
 
